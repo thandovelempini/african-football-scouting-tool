@@ -518,7 +518,7 @@ def crest(club: str, size: int = 20) -> str:
 MANUAL = ROOT / "data" / "manual"
 
 
-@st.cache_data
+@st.cache_data(ttl=60 * 60 * 24)   
 def load_percentiles() -> pd.DataFrame:
     pct = pd.read_csv(PROCESSED / "percentiles.csv", dtype={"player_id": str})
     profiles = pd.read_csv(PROCESSED / "profiles.csv", dtype={"player_id": str},
@@ -526,14 +526,28 @@ def load_percentiles() -> pd.DataFrame:
     born = pd.to_numeric(profiles.dropna(subset=["Born"]).drop_duplicates("player_id")
                          .set_index("player_id")["Born"], errors="coerce")
 
+    birth_dates = {}
     manual_file = MANUAL / "birth_years.csv"
     if manual_file.exists():
-        manual = pd.read_csv(manual_file, dtype={"player_id": str}).dropna(subset=["born"])
-        manual_born = pd.to_numeric(manual.set_index("player_id")["born"], errors="coerce")
+        manual = (pd.read_csv(manual_file, dtype={"player_id": str})
+                  .drop_duplicates("player_id").set_index("player_id"))
+        manual_born = pd.to_numeric(manual["born"], errors="coerce").dropna()
         born = born.combine_first(manual_born)
+        if "birth_date" in manual.columns:
+            birth_dates = (pd.to_datetime(manual["birth_date"], errors="coerce")
+                           .dropna().to_dict())
+
+    today = pd.Timestamp(date.today())
+
+    bd = pd.to_datetime(pct["player_id"].map(birth_dates), errors="coerce")
+    had_birthday = (bd.dt.month < today.month) | (
+        (bd.dt.month == today.month) & (bd.dt.day <= today.day))
+    exact_age = today.year - bd.dt.year - (~had_birthday).astype(int)
+
+    approx_age = today.year - pct["player_id"].map(born)
 
     pct["season_age"] = pct["Age"]
-    pct["Age"] = date.today().year - pct["player_id"].map(born)
+    pct["Age"] = exact_age.where(bd.notna(), approx_age).astype("Int64")
     return pct
 
 

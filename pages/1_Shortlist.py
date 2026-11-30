@@ -66,7 +66,6 @@ def age_text(a) -> str:
 
 hero_slot = st.empty()  
 
-# Filter bar (replaces the sidebar)
 with st.container(border=True, key="filterbar"):
     st.markdown('<div style="color:#d4f05a; font-size:1.3rem; font-weight:700; '
                 'margin-bottom:4px">Brief</div>', unsafe_allow_html=True)
@@ -196,7 +195,8 @@ with st.container(border=True):
         "Link": st.column_config.LinkColumn("Player", display_text=r"#(.+)$", width=170),
         "Squad": st.column_config.TextColumn("Club", width=140),
         "Age": st.column_config.NumberColumn("Age", format="%d", width=50,
-                                             help="Approximate current age. Blank = not listed"),
+                                     help="Current age. Exact where the date of birth is known, "
+                                          "otherwise the age they turn this year. Blank = not listed"),
         "Min": st.column_config.NumberColumn("Min", format="localized", width=70),
         "Status": st.column_config.TextColumn("Status", width=100),
         "form_score": st.column_config.TextColumn("Form", width=60, help=FORM_HELP),
